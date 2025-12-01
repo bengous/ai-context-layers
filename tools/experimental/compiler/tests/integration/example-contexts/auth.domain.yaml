@@ -1,0 +1,177 @@
+# Authentication Domain Context - DCL format
+"@context":
+  type: "domain"
+  id: "auth-domain"
+  version: "2.0"
+  precedence: 500
+
+"^inherit": "security-root"
+
+"!constraints":
+  never:
+    - "store passwords in plain text"
+    - "use weak hashing algorithms like MD5 or SHA1"
+    - "skip session validation"
+    - "expose JWT secrets in client code"
+    - "allow unlimited login attempts"
+    - "send passwords in URLs or GET requests"
+    - "use default or weak session secrets"
+  always:
+    - "use bcrypt, argon2, or scrypt for password hashing"
+    - "implement proper session management"
+    - "validate JWT signatures and expiration"
+    - "enable MFA for privileged accounts"
+    - "implement account lockout after failed attempts"
+    - "use secure HTTP-only cookies for sessions"
+    - "rotate session tokens on privilege escalation"
+  threshold:
+    loc: 150
+    files: 4
+    action: "warn"
+
+"~procedures":
+  login_flow:
+    pre:
+      - "Check rate limiting for IP and user"
+      - "Validate input format (email/username)"
+      - "Load user account data"
+    steps:
+      validate_credentials: "Verify password against stored hash"
+      check_account_status: "Ensure account is active and not locked"
+      generate_tokens: "Create access and refresh tokens"
+      create_session: "Initialize secure session"
+      set_cookies: "Set secure HTTP-only cookies"
+      log_event: "Record successful authentication"
+    post:
+      - "Update last login timestamp"
+      - "Send login notification if configured"
+      - "Clear any failed attempt counters"
+    validate:
+      - "Tokens are properly signed"
+      - "Session is created and secure"
+      - "No credentials logged in plain text"
+
+  registration_flow:
+    pre:
+      - "Validate email format and availability"
+      - "Check password complexity requirements"
+    steps:
+      - "Hash password with strong algorithm and salt"
+      - "Create user record with email verification token"
+      - "Send verification email"
+      - "Log registration attempt"
+    post:
+      - "Schedule cleanup of unverified accounts"
+    validate:
+      - "Password never stored in plain text"
+      - "Verification token is cryptographically secure"
+
+  password_reset:
+    pre:
+      - "Rate limit reset requests by email"
+      - "Validate email format"
+    steps:
+      - "Generate secure reset token"
+      - "Store token with expiration (15 minutes max)"
+      - "Send reset email with token"
+      - "Log password reset request"
+    post:
+      - "Schedule token cleanup"
+    validate:
+      - "Reset token is single-use"
+      - "Token expires appropriately"
+
+  logout_flow:
+    steps:
+      - "Invalidate session in database"
+      - "Clear authentication cookies"
+      - "Revoke refresh tokens"
+      - "Log logout event"
+
+"&triggers":
+  paths:
+    include:
+      - "src/auth/**/*.ts"
+      - "src/middleware/auth/**"
+      - "src/guards/**/*.ts"
+    exclude:
+      - "**/*.test.ts"
+      - "**/*.mock.ts"
+  imports:
+    packages:
+      - "jsonwebtoken"
+      - "bcrypt"
+      - "argon2"
+      - "passport"
+      - "express-session"
+    local:
+      - "./auth/providers/*"
+      - "./auth/strategies/*"
+      - "./security/validators"
+  patterns:
+    functions:
+      - "authenticate*"
+      - "authorize*"
+      - "login*"
+      - "logout*"
+      - "*Auth"
+    classes:
+      - "*AuthService"
+      - "*AuthProvider"
+      - "Session*" 
+      - "*Guard"
+      - "*Strategy"
+  keywords:
+    strong:
+      - "authentication"
+      - "authorization"
+      - "password"
+      - "session"
+      - "jwt"
+      - "token"
+    weak:
+      - "user"
+      - "login"
+      - "signin"
+      - "credential"
+
+"@emit":
+  position: ["start", "middle"]
+  repeat: 2
+  priority: "high"
+  mode: "security"
+
+">dependencies":
+  adrs:
+    always:
+      - "ADR-001-auth-strategy"
+      - "ADR-002-session-management"
+      - "ADR-003-password-policy"
+    conditional:
+      - when: "oauth_enabled"
+        load:
+          - "ADR-010-oauth-implementation"
+          - "ADR-011-oauth-providers"
+      - when: "mfa_required"
+        load:
+          - "ADR-020-mfa-strategy"
+          - "ADR-021-mfa-providers"
+      - when: "saml_enabled"
+        load:
+          - "ADR-030-saml-config"
+  domains:
+    - "security-root"
+    - "database"
+    - "logging"
+    - "email"
+
+"@unload":
+  strategy: "lfu"
+  conditions:
+    - idle_turns: 10
+    - token_pressure: 0.7
+  protected:
+    - "security-root"
+  retain:
+    constraints: true
+    procedures: false

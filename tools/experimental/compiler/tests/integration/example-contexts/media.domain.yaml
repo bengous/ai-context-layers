@@ -1,0 +1,181 @@
+# Media Handling Domain Context - DCL format
+"@context":
+  type: "domain"
+  id: "media-domain"
+  version: "1.5"
+  precedence: 300
+
+"^inherit": "security-root"
+
+"!constraints":
+  never:
+    - "accept unlimited file uploads"
+    - "store files without virus scanning"
+    - "expose direct file system paths"
+    - "serve files without access control"
+    - "process files without type validation"
+    - "store original files with sensitive EXIF data"
+    - "allow executable file uploads"
+  always:
+    - "validate file types against strict whitelist"
+    - "implement file size limits per type"
+    - "scan uploads for malware"
+    - "generate multiple image variants"
+    - "implement content-based deduplication"
+    - "strip sensitive metadata from images"
+    - "use secure file naming schemes"
+  threshold:
+    loc: 120
+    files: 5
+    action: "warn"
+
+"~procedures":
+  file_upload:
+    pre:
+      - "Check user upload quotas"
+      - "Validate request authentication"
+      - "Initialize temporary storage"
+    steps:
+      validate_type: "Check file extension and MIME type"
+      validate_size: "Ensure file size within limits"
+      security_scan: "Scan for malware and suspicious content"
+      generate_name: "Create secure unique filename"
+      extract_metadata: "Extract safe metadata only"
+      process_variants: "Generate thumbnails and variants"
+      store_file: "Save to secure storage location"
+      update_database: "Record file metadata in database"
+    post:
+      - "Clean up temporary files"
+      - "Send upload completion notification"
+      - "Update user quota usage"
+    validate:
+      - "File stored securely"
+      - "Variants generated successfully"
+      - "Database updated correctly"
+      - "No temporary files remaining"
+
+  image_processing:
+    pre:
+      - "Load image processing configuration"
+      - "Validate source image exists"
+    steps:
+      - "Extract safe metadata (dimensions, format)"
+      - "Strip EXIF data containing location/personal info"
+      - "Generate thumbnail (150x150 cropped)"
+      - "Generate small variant (480w maintaining aspect)"
+      - "Generate medium variant (768w maintaining aspect)"
+      - "Generate large variant (1200w maintaining aspect)"
+      - "Convert to WebP format for modern browsers"
+      - "Optimize file sizes for web delivery"
+    post:
+      - "Update CDN cache if configured"
+      - "Log processing completion"
+    validate:
+      - "All variants generated successfully"
+      - "File sizes optimized appropriately"
+      - "Sensitive EXIF data removed"
+
+  deduplication_check:
+    steps:
+      - "Calculate SHA-256 hash of file content"
+      - "Query database for existing files with same hash"
+      - "If duplicate found, create reference instead of storing"
+      - "Update reference count for existing file"
+      - "Return existing file metadata to user"
+    validate:
+      - "Hash calculated correctly"
+      - "Duplicate detection accurate"
+
+  cleanup_orphaned:
+    steps:
+      - "Identify files not referenced in database"
+      - "Check file last access time"
+      - "Move old orphaned files to quarantine"
+      - "After grace period, permanently delete"
+    validate:
+      - "No active files deleted"
+      - "Cleanup logged appropriately"
+
+"&triggers":
+  paths:
+    include:
+      - "src/media/**/*.ts"
+      - "src/upload/**/*.ts"
+      - "src/storage/**/*.ts"
+    exclude:
+      - "**/*.test.ts"
+      - "**/*.spec.ts"
+  imports:
+    packages:
+      - "multer"
+      - "sharp"
+      - "file-type"
+      - "image-size"
+      - "fluent-ffmpeg"
+    local:
+      - "./storage/*"
+      - "./media/processors"
+      - "./media/validators"
+  patterns:
+    functions:
+      - "upload*"
+      - "process*"
+      - "*Media"
+      - "*Image"
+      - "*Video"
+    classes:
+      - "*Processor"
+      - "*Uploader"
+      - "Media*"
+      - "Storage*"
+      - "*Validator"
+  keywords:
+    strong:
+      - "upload"
+      - "media"
+      - "image"
+      - "video"
+      - "file"
+      - "storage"
+    weak:
+      - "photo"
+      - "picture"
+      - "document"
+      - "asset"
+
+"@emit":
+  position: ["start"]
+  repeat: 1
+  priority: "medium"
+  mode: "balanced"
+
+">dependencies":
+  adrs:
+    always:
+      - "ADR-004-media-storage"
+      - "ADR-005-image-processing"
+      - "ADR-006-file-validation"
+    conditional:
+      - when: "cdn_enabled"
+        load:
+          - "ADR-015-cdn-strategy"
+          - "ADR-016-cache-invalidation"
+      - when: "video_processing"
+        load:
+          - "ADR-025-video-transcoding"
+          - "ADR-026-streaming-config"
+  domains:
+    - "security-root"
+    - "storage"
+    - "database"
+
+"@unload":
+  strategy: "lru"
+  conditions:
+    - idle_turns: 15
+    - token_pressure: 0.6
+  protected:
+    - "security-root"
+  retain:
+    constraints: true
+    procedures: true

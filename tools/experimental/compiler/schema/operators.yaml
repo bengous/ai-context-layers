@@ -1,0 +1,111 @@
+# Operator Reference Table
+
+operators:
+  '@':
+    type: metadata
+    scope: header|directives
+    precedence: 1
+    compilation: metadata_injection
+
+  '^':
+    type: inheritance
+    scope: body
+    precedence: 2
+    compilation: merge_parent_tighten_only
+
+  '!':
+    type: critical_constraint
+    scope: constraints
+    precedence: 10
+    compilation: position_start_end_with_marker
+
+  '~':
+    type: procedure_definition
+    scope: procedures
+    precedence: 5
+    compilation: structured_steps_array
+
+  '&':
+    type: trigger_definition
+    scope: triggers
+    precedence: 6
+    compilation: event_condition_action
+
+  '>':
+    type: precedence_override
+    scope: dependencies
+    precedence: 3
+    compilation: validate_then_override
+
+  '#':
+    type: comment
+    scope: any
+    precedence: 0
+    compilation: strip
+
+special_markers:
+  'CRITICAL':
+    attention_weight: 1.0
+    position: [start, end]
+
+  'CONSTRAINT':
+    attention_weight: 0.8
+    position: [start]
+
+  'MUST':
+    attention_weight: 0.9
+    position: [inline]
+
+  'NEVER':
+    attention_weight: 1.0
+    position: [start, end]
+
+  'ALWAYS':
+    attention_weight: 0.9
+    position: [start]
+
+precedence_rules:
+  inheritance_chain:
+    - root: 100
+    - domain: 50
+    - feature: 25
+    - adr: 10
+
+  constraint_tightening:
+    allow: tighten_only
+    validate: true
+    conflict_resolution: reject
+
+compilation_modes:
+  metadata_injection:
+    action: parse_and_store
+    output: context_metadata
+
+  merge_parent_tighten_only:
+    action: inherit_constraints
+    validation: no_loosening
+    output: merged_constraints
+
+  position_start_end_with_marker:
+    action: duplicate_at_edges
+    wrapper: '<{MARKER}>{content}</{MARKER}>'
+    output: emphasized_constraint
+
+  structured_steps_array:
+    action: flatten_to_sequence
+    format: numbered_list
+    output: procedure_steps
+
+  event_condition_action:
+    action: compile_to_rules
+    format: when_then
+    output: trigger_rules
+
+  validate_then_override:
+    action: check_precedence
+    on_valid: apply_override
+    on_invalid: reject
+
+  strip:
+    action: remove
+    output: null

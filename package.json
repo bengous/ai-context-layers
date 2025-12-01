@@ -1,0 +1,78 @@
+{
+  "name": "ai-context-layers",
+  "version": "1.0.0",
+  "description": "Hierarchical context management framework for AI assistants (L0/L1/L2)",
+  "type": "module",
+  "private": false,
+  "main": "tools/context-system/dist/index.js",
+  "types": "tools/context-system/dist/index.d.ts",
+  "bin": {
+    "context-system": "./tools/context-system/dist/cli/index.js"
+  },
+  "scripts": {
+    "generate": "tsx tools/context-system/src/cli/index.ts generate",
+    "validate": "tsx tools/context-system/src/cli/index.ts validate-all",
+    "validate-file": "tsx tools/context-system/src/cli/index.ts validate",
+    "doctor": "tsx tools/context-system/src/cli/index.ts doctor",
+    "list-adrs": "tsx tools/context-system/src/cli/index.ts list-adrs",
+    "find": "tsx tools/context-system/src/cli/index.ts find",
+    "read": "tsx tools/context-system/src/cli/index.ts read",
+    "load": "tsx tools/context-system/src/cli/index.ts load",
+    "scaffold": "tsx tools/context-system/src/cli/index.ts scaffold",
+    "build": "tsc --project tsconfig.json && pnpm run build:context",
+    "build:context": "cd tools/context-system && tsc",
+    "dev:context": "cd tools/context-system && tsc --watch",
+    "server": "node tools/context-system/dist/cli/index.js server",
+    "type-check": "tsc --noEmit",
+    "lint": "biome check --diagnostic-level=error .",
+    "lint:fix": "biome check --diagnostic-level=error --write .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "mcp-server": "tsx tools/context-system/src/cli/index.js mcp-server",
+    "version": "tsx tools/context-system/src/cli/index.js --version",
+    "postinstall": "echo 'AI Context Layers ready'"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.17.3",
+    "chalk": "^5.6.2",
+    "commander": "^14.0.0",
+    "express": "^5.1.0",
+    "fast-glob": "^3.3.3",
+    "glob": "^10.3.10",
+    "js-yaml": "^4.1.0",
+    "prompts": "^2.4.2",
+    "yaml": "^2.8.1",
+    "zod": "^4.0.17"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.1.4",
+    "@types/express": "^4.17.21",
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^24.6.1",
+    "@types/prompts": "^2.4.9",
+    "@vitest/coverage-v8": "^3.2.4",
+    "tsx": "^4.20.3",
+    "typescript": "5.8.3",
+    "vitest": "^3.2.4"
+  },
+  "engines": {
+    "node": ">=22.0.0 <25.0.0",
+    "pnpm": "^9 || ^10"
+  },
+  "packageManager": "pnpm@10.14.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bengous/ai-context-layers.git"
+  },
+  "keywords": [
+    "ai",
+    "context",
+    "claude",
+    "llm",
+    "prompt-engineering",
+    "mcp"
+  ],
+  "author": "Augustin Bengolea",
+  "license": "MIT"
+}

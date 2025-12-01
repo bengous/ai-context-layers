@@ -1,0 +1,126 @@
+# Valid Dynamic Context Language example
+# This fixture tests all possible grammar elements
+
+'@context':
+  type: domain
+  id: auth-system
+  version: 1
+  precedence: 10
+
+'^inherit': security-base
+
+'!constraints':
+  never:
+    - "console.log"
+    - "eval"
+  always:
+    - "use strict"
+    - "type checking"
+  threshold:
+    loc: 500
+    files: 10
+    action: warn
+
+'~procedures':
+  auth_flow:
+    pre:
+      - "Load user session"
+      - "Check rate limits"
+    steps:
+      validate: "Validate credentials"
+      authenticate: "Perform authentication"
+      session: "Create session"
+    post:
+      - "Log authentication event"
+      - "Send notifications"
+    validate:
+      - "Session token exists"
+      - "User has permissions"
+  
+  logout_flow:
+    steps:
+      - "Invalidate session"
+      - "Clear cookies"
+      - "Log logout event"
+
+'&triggers':
+  paths:
+    include:
+      - "src/auth/**"
+      - "lib/security/**"
+    exclude:
+      - "**/*.test.ts"
+      - "**/*.spec.ts"
+  
+  imports:
+    packages:
+      - "jsonwebtoken"
+      - "bcrypt"
+    local:
+      - "./auth/providers"
+      - "./security/validators"
+  
+  patterns:
+    functions:
+      - "authenticate*"
+      - "authorize*"
+    classes:
+      - "*AuthProvider"
+      - "Session*"
+    regex:
+      - "^handle.*Auth"
+      - ".*Middleware$"
+  
+  keywords:
+    strong:
+      - "authentication"
+      - "authorization"
+    weak:
+      - "user"
+      - "login"
+  
+  requires:
+    domains:
+      - "security"
+      - "database"
+    lazy:
+      - "monitoring"
+
+'@emit':
+  position:
+    - start
+    - 100
+    - end
+  repeat: 3
+  priority: high
+  mode: critical
+
+'>dependencies':
+  adrs:
+    always:
+      - "ADR-001-security"
+      - "ADR-002-auth-flow"
+    conditional:
+      - when: "oauth_enabled"
+        load:
+          - "ADR-010-oauth"
+          - "ADR-011-providers"
+      - when: "mfa_required"
+        load:
+          - "ADR-020-mfa"
+  domains:
+    - "core/security"
+    - "infrastructure/database"
+
+'@unload':
+  strategy: LRU
+  protected:
+    - "security-base"
+    - "auth-system"
+  conditions:
+    - idle_turns: 5
+    - token_pressure: 0.8
+    - context_switch: true
+  retain:
+    constraints: true
+    procedures: false

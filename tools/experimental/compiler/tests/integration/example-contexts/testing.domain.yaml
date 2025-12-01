@@ -1,0 +1,192 @@
+# Testing Domain Context - DCL format
+"@context":
+  type: "domain"
+  id: "testing-domain"
+  version: "2.5"
+  precedence: 400
+
+"^inherit": "security-root"
+
+"!constraints":
+  never:
+    - "skip test coverage for critical paths"
+    - "commit code without running tests"
+    - "use production data in tests"
+    - "hardcode test values without explanation"
+    - "ignore failing tests"
+    - "test implementation details instead of behavior"
+    - "write tests without clear assertions"
+  always:
+    - "achieve minimum 80% code coverage"
+    - "write tests before implementing features (TDD)"
+    - "use descriptive test names that explain behavior"
+    - "isolate tests from external dependencies"
+    - "mock external services and APIs"
+    - "test both happy path and error scenarios"
+    - "maintain fast test execution times"
+  threshold:
+    loc: 100
+    files: 3
+    action: "warn"
+
+"~procedures":
+  tdd_workflow:
+    pre:
+      - "Understand requirements thoroughly"
+      - "Design test cases for expected behavior"
+      - "Set up test environment"
+    steps:
+      write_failing_test: "Write test that fails for missing feature"
+      run_test: "Verify test fails as expected"
+      implement_minimum: "Write minimum code to make test pass"
+      run_tests: "Verify test passes"
+      refactor: "Improve code while keeping tests green"
+      repeat: "Iterate for next requirement"
+    post:
+      - "Review test coverage metrics"
+      - "Update documentation if needed"
+    validate:
+      - "All tests pass consistently"
+      - "Code coverage meets threshold"
+      - "Tests are maintainable"
+
+  integration_testing:
+    pre:
+      - "Set up test database"
+      - "Configure test environment"
+      - "Prepare test data fixtures"
+    steps:
+      - "Test complete user workflows"
+      - "Verify API endpoints work together"
+      - "Test database transactions"
+      - "Validate security boundaries"
+      - "Test error handling across services"
+    post:
+      - "Clean up test data"
+      - "Restore environment state"
+    validate:
+      - "All integrations work correctly"
+      - "No data leakage between tests"
+
+  e2e_testing:
+    pre:
+      - "Deploy to test environment"
+      - "Configure browser automation"
+      - "Prepare user scenarios"
+    steps:
+      - "Test critical user journeys"
+      - "Validate UI interactions"
+      - "Test cross-browser compatibility"
+      - "Verify responsive design"
+      - "Test accessibility features"
+    post:
+      - "Generate test reports"
+      - "Capture screenshots for failures"
+    validate:
+      - "All user flows complete successfully"
+      - "UI behaves consistently across browsers"
+
+  performance_testing:
+    steps:
+      - "Establish baseline performance metrics"
+      - "Run load tests with realistic data volumes"
+      - "Test under various load conditions"
+      - "Identify performance bottlenecks"
+      - "Validate scalability requirements"
+    validate:
+      - "Response times meet SLA requirements"
+      - "System handles expected load"
+
+"&triggers":
+  paths:
+    include:
+      - "**/*.test.ts"
+      - "**/*.spec.ts"
+      - "**/*.test.js"
+      - "tests/**/*"
+      - "spec/**/*"
+      - "__tests__/**/*"
+    exclude:
+      - "node_modules/**"
+      - "dist/**"
+      - "build/**"
+  imports:
+    packages:
+      - "vitest"
+      - "jest"
+      - "mocha"
+      - "chai"
+      - "supertest"
+      - "playwright"
+      - "cypress"
+      - "@testing-library/react"
+      - "@testing-library/dom"
+    local:
+      - "./test-utils/*"
+      - "./fixtures/*"
+      - "./mocks/*"
+      - "./helpers/*"
+  patterns:
+    functions:
+      - "test*"
+      - "*Test"
+      - "describe*"
+      - "it*"
+      - "expect*"
+      - "mock*"
+      - "*Mock"
+    classes:
+      - "*TestSuite"
+      - "*TestCase"
+      - "Mock*"
+      - "*Mock"
+      - "Test*"
+  keywords:
+    strong:
+      - "test"
+      - "spec"
+      - "mock"
+      - "stub"
+      - "expect"
+      - "assert"
+    weak:
+      - "should"
+      - "describe"
+      - "coverage"
+      - "fixture"
+
+"@emit":
+  position: ["start"]
+  repeat: 1
+  priority: "high"
+  mode: "testing"
+
+">dependencies":
+  adrs:
+    always:
+      - "ADR-007-testing-strategy"
+      - "ADR-008-test-automation"
+      - "ADR-009-coverage-requirements"
+    conditional:
+      - when: "e2e_enabled"
+        load:
+          - "ADR-017-e2e-framework"
+          - "ADR-018-test-environments"
+      - when: "performance_testing"
+        load:
+          - "ADR-027-performance-testing"
+          - "ADR-028-load-testing"
+  domains:
+    - "security-root"
+    - "ci-cd"
+
+"@unload":
+  strategy: "fifo"
+  conditions:
+    - idle_turns: 20
+    - token_pressure: 0.5
+  protected:
+    - "security-root"
+  retain:
+    constraints: true
+    procedures: true

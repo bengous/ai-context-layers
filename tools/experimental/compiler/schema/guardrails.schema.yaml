@@ -1,0 +1,45 @@
+# Schema for root guardrails metadata block
+# Used to validate <!-- ai-guardrails ... --> in .ai/AI.md
+
+type: object
+required:
+  - precedence
+  - thresholds
+  - critical_echo
+  - policy
+  - version
+properties:
+  precedence:
+    type: string
+    enum: ['ROOT>DOMAIN>FEATURE']
+    description: 'Precedence order for rule resolution'
+
+  thresholds:
+    type: object
+    required: [loc, files]
+    properties:
+      loc:
+        type: number
+        minimum: 1
+        description: 'Maximum lines of code per change'
+      files:
+        type: number
+        minimum: 1
+        description: 'Maximum files per change'
+
+  critical_echo:
+    type: string
+    minLength: 1
+    description: 'Critical reminder to echo at end of rules'
+
+  policy:
+    type: string
+    minLength: 1
+    description: 'Policy for domain tightening and conflict resolution'
+
+  version:
+    type: string
+    pattern: "^v\\d+$"
+    description: 'Schema version'
+
+additionalProperties: false

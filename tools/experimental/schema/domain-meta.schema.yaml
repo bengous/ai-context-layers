@@ -1,0 +1,34 @@
+# Schema for domain metadata
+# Used to validate <!-- globs ... --> and Purpose: lines in domain AI.md files
+
+type: object
+required:
+  - globs
+  - purpose
+properties:
+  globs:
+    type: array
+    items:
+      type: string
+      pattern: "^(?!\\*\\*/|\\*\\*/\\*\\.md|\\*\\*$).*$" # Reject repo-wide globs
+    minItems: 1
+    description: 'Glob patterns defining domain scope'
+
+  purpose:
+    type: string
+    maxLength: 120 # Keep descriptions concise
+    pattern: "^[^\\n]+$" # Single line only
+    description: 'One-line domain purpose/description'
+
+  tightenings:
+    type: object
+    properties:
+      loc:
+        type: number
+        minimum: 1
+      files:
+        type: number
+        minimum: 1
+    description: 'Optional tighter thresholds than root'
+
+additionalProperties: false

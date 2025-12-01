@@ -1,0 +1,45 @@
+# Dynamic Context Language Schema Index
+
+components:
+  syntax:
+    file: syntax.ebnf
+    type: grammar
+    parser: EBNF
+
+  operators:
+    file: operators.yaml
+    type: reference
+    format: YAML
+
+  compilation:
+    file: compilation.rules
+    type: transformation
+    format: rules
+
+  triggers:
+    file: triggers.rules
+    type: event_rules
+    format: rules
+
+  implementation:
+    file: implementation.ts
+    type: schemas
+    language: TypeScript
+
+dependencies:
+  - zod@^3.0.0
+  - yaml@^2.0.0
+
+compilation_pipeline:
+  - parse: syntax.ebnf
+  - validate: implementation.ts
+  - transform: compilation.rules
+  - optimize: operators.yaml
+  - emit: target_prompt
+
+loading_pipeline:
+  - detect: triggers.rules
+  - match: event_pattern
+  - load: context
+  - compile: target_prompt
+  - inject: ai_context

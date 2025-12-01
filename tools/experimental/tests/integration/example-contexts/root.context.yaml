@@ -1,0 +1,109 @@
+# Root Context - Base security constraints in DCL format
+"@context":
+  type: "root"
+  id: "security-root"
+  version: "1.0"
+  precedence: 1000
+
+"!constraints":
+  never:
+    - "expose secrets in logs"
+    - "commit API keys to repository"
+    - "store passwords in plain text"
+    - "disable security headers"
+    - "bypass authentication checks"
+    - "allow SQL injection"
+    - "trust user input without validation"
+  always:
+    - "validate all inputs"
+    - "sanitize all outputs"
+    - "use HTTPS in production"
+    - "implement rate limiting"
+    - "log security events"
+    - "follow principle of least privilege"
+    - "encrypt sensitive data at rest"
+  threshold:
+    loc: 200
+    files: 6
+    action: "abort"
+
+"~procedures":
+  security_validation:
+    pre:
+      - "Initialize security context"
+      - "Load security configuration"
+    steps:
+      - "Validate request authentication"
+      - "Check user authorization"
+      - "Apply security headers"
+      - "Validate input parameters"
+      - "Execute business logic"
+      - "Sanitize response data"
+    post:
+      - "Log security event"
+      - "Update audit trail"
+    validate:
+      - "No sensitive data in response"
+      - "Security headers applied"
+      - "Event logged successfully"
+
+  incident_response:
+    steps:
+      - "Detect security incident"
+      - "Contain the threat"
+      - "Assess the damage"
+      - "Notify relevant parties"
+      - "Document incident"
+      - "Implement preventive measures"
+
+"&triggers":
+  paths:
+    include:
+      - "src/**/*.ts"
+      - "lib/**/*.js"
+      - "config/**/*.yaml"
+    exclude:
+      - "**/*.test.*"
+      - "**/*.spec.*"
+      - "node_modules/**"
+  keywords:
+    strong:
+      - "password"
+      - "secret" 
+      - "token"
+      - "key"
+      - "auth"
+      - "security"
+    weak:
+      - "login"
+      - "user"
+      - "access"
+  patterns:
+    functions:
+      - "auth*"
+      - "login*"
+      - "*Auth"
+      - "*Security"
+    classes:
+      - "*Guard"
+      - "*Validator" 
+      - "Security*"
+
+"@emit":
+  position: ["start", "end"]
+  repeat: 3
+  priority: "critical"
+  mode: "critical"
+
+">dependencies":
+  adrs:
+    always:
+      - "ADR-001-security-policy"
+      - "ADR-002-auth-strategy"
+    conditional:
+      - when: "production"
+        load:
+          - "ADR-003-prod-security"
+  domains:
+    - "logging"
+    - "monitoring"

@@ -1,0 +1,36 @@
+# Invalid Dynamic Context Language example
+# This fixture contains various syntax errors
+
+# Missing @context type
+'@context':
+  id: broken-context
+
+# Invalid constraint action
+'!constraints':
+  threshold:
+    loc: 500
+    action: invalid_action
+
+# Invalid procedure structure (steps is not an array or object)
+'~procedures':
+  broken_procedure:
+    steps: 123
+
+# Invalid trigger structure
+'&triggers':
+  paths: "should be array or object"
+  
+  patterns:
+    invalid_pattern: "not a valid pattern type"
+
+# Invalid emit position
+'@emit':
+  position:
+    - "middle"
+  priority: "super_high"
+
+# Invalid unload strategy
+'@unload':
+  strategy: RANDOM
+  conditions:
+    - invalid_condition: true

@@ -1,0 +1,135 @@
+# Compilation Transformation Rules
+
+# AST Node -> Output Transformation
+
+CONTEXT_HEADER -> extract(type, id) + store(metadata)
+
+CONSTRAINT_NEVER -> 
+  position(START) + 
+  marker("CRITICAL") + 
+  text("NEVER: ") + 
+  join(items, ", ") +
+  position(END) +
+  marker("CRITICAL") +
+  text("NEVER: ") +
+  join(items, ", ")
+
+CONSTRAINT_ALWAYS ->
+  position(START) +
+  marker("IMPORTANT") +
+  text("ALWAYS: ") +
+  join(items, ", ")
+
+CONSTRAINT_THRESHOLD ->
+  IF value.loc > threshold.loc THEN
+    emit("ABORT: LOC exceeds " + threshold.loc)
+  IF value.files > threshold.files THEN
+    emit("ABORT: Files exceeds " + threshold.files)
+
+INHERITANCE ->
+  load(parent_context) +
+  merge(parent.constraints, current.constraints, TIGHTEN) +
+  validate(no_loosening) +
+  flatten(hierarchy)
+
+PROCEDURE ->
+  extract(name) +
+  flatten(pre, steps, post) +
+  enumerate(steps, 1) +
+  IF validate EXISTS THEN
+    append("Validation: " + join(validate, ", "))
+
+TRIGGER_PATH ->
+  compile_glob(pattern) +
+  register(PATH_MATCH, pattern, LOAD(context))
+
+TRIGGER_IMPORT ->
+  register(IMPORT_DETECT, packages, LOAD(context))
+
+TRIGGER_KEYWORD ->
+  IF type == "strong" THEN
+    register(KEYWORD_MATCH, word, LOAD(context), 1)
+  IF type == "weak" THEN
+    register(KEYWORD_MATCH, word, LOAD(context), 3)
+
+EMIT_DIRECTIVE ->
+  IF position CONTAINS "start" THEN
+    prepend(content)
+  IF position CONTAINS "end" THEN
+    append(content)
+  IF repeat > 1 THEN
+    duplicate(content, repeat, distribute_evenly)
+
+DEPENDENCY_ADR ->
+  IF condition MATCHES current_state THEN
+    load(adr) +
+    position(AFTER_DOMAIN)
+
+UNLOAD_CONDITION ->
+  IF idle_turns > threshold THEN
+    unload(context, KEEP(constraints))
+  IF token_pressure > 0.8 THEN
+    unload(LRU, EXCEPT(protected))
+  IF context_switch THEN
+    unload(previous) +
+    load(new)
+
+# Token Optimization Rules
+
+DEDUPLICATION ->
+  identify(duplicate_constraints) +
+  keep(first_occurrence) +
+  reference(subsequent, "see above")
+
+COMPRESSION ->
+  identify(verbose_patterns) +
+  replace(pattern, token_efficient_equivalent)
+
+SEMANTIC_MERGE ->
+  group(similar_constraints) +
+  combine(into_single_statement)
+
+# Attention Optimization
+
+EDGE_EMPHASIS ->
+  critical_constraints -> position(0) + position(length-1)
+  important_rules -> position(0)
+  reminders -> position(length-1)
+
+REPETITION ->
+  IF priority == "critical" THEN
+    positions = [0, length/2, length-1]
+    insert(content, positions)
+
+STRUCTURAL_MARKERS ->
+  constraint -> wrap("<CONSTRAINT>", "</CONSTRAINT>")
+  critical -> wrap("<CRITICAL>", "</CRITICAL>")
+  must -> wrap("<MUST>", "</MUST>")
+
+# Precedence Resolution
+
+PRECEDENCE_CONFLICT ->
+  compare(parent.precedence, child.precedence)
+  IF child.precedence < parent.precedence THEN
+    reject("Child cannot override parent")
+  IF child.constraint LOOSENS parent.constraint THEN
+    reject("Constraints can only tighten")
+  ELSE
+    apply(child.constraint)
+
+# Output Formatting
+
+FORMAT_CLAUDE ->
+  critical -> uppercase(keyword) + ": " + content
+  procedures -> "Steps:\n" + numbered_list
+  constraints -> group_by_type + bullet_points
+
+FORMAT_GPT ->
+  critical -> "### " + content + "\n"
+  procedures -> "1. " + step + "\n"
+  constraints -> "- " + constraint + "\n"
+
+FORMAT_MINIMAL ->
+  strip(all_markers) +
+  join(constraints, "; ") +
+  join(procedures, " -> ")

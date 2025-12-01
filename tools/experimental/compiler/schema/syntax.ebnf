@@ -1,0 +1,141 @@
+(* Dynamic Context Language Grammar - EBNF *)
+
+context_file    = context_header, context_body ;
+
+context_header  = "@context", "[", context_id, { ",", metadata_pair }, "]" ;
+context_id      = identifier, ":", context_type ;
+context_type    = "root" | "domain" | "feature" | "adr" ;
+metadata_pair   = identifier, ":", value ;
+
+context_body    = { body_element } ;
+body_element    = inheritance
+                | constraints
+                | procedures
+                | triggers
+                | emit_directives
+                | dependencies ;
+
+inheritance     = "^inherit", ":", inherit_value ;
+inherit_value   = identifier | "[", identifier_list, "]" ;
+
+constraints     = "!", "constraints", ":", constraint_body ;
+constraint_body = constraint_never
+                | constraint_always
+                | constraint_threshold
+                | constraint_block ;
+
+constraint_never    = "never", ":", "[", string_list, "]" ;
+constraint_always   = "always", ":", "[", string_list, "]" ;
+constraint_threshold = "threshold", ":", threshold_spec ;
+threshold_spec      = "{", "loc", ":", number, 
+                      [ ",", "files", ":", number ],
+                      [ ",", "action", ":", action_type ], "}" ;
+action_type         = "abort" | "warn" | "pause" ;
+
+constraint_block    = "{", { constraint_entry }, "}" ;
+constraint_entry    = constraint_never | constraint_always | constraint_threshold ;
+
+procedures      = "~procedures", ":", procedure_body ;
+procedure_body  = "{", { procedure_def }, "}" ;
+procedure_def   = identifier, ":", procedure_spec ;
+procedure_spec  = "{", 
+                  [ "pre", ":", step_list ],
+                  "steps", ":", step_list,
+                  [ "post", ":", step_list ],
+                  [ "validate", ":", step_list ],
+                  "}" ;
+step_list       = "[", { step }, "]" | step ;
+step            = string | step_object ;
+step_object     = identifier, ":", string ;
+
+triggers        = "&triggers", ":", trigger_body ;
+trigger_body    = "{", { trigger_def }, "}" ;
+trigger_def     = trigger_paths
+                | trigger_imports
+                | trigger_patterns
+                | trigger_keywords
+                | trigger_requires ;
+
+trigger_paths   = "paths", ":", path_spec ;
+path_spec       = string_list | path_object ;
+path_object     = "{", "include", ":", string_list, 
+                  [ ",", "exclude", ":", string_list ], "}" ;
+
+trigger_imports = "imports", ":", import_spec ;
+import_spec     = string_list | import_object ;
+import_object   = "{", "packages", ":", string_list,
+                  [ ",", "local", ":", string_list ], "}" ;
+
+trigger_patterns = "patterns", ":", pattern_spec ;
+pattern_spec    = "{", { pattern_type }, "}" ;
+pattern_type    = "functions", ":", string_list
+                | "classes", ":", string_list
+                | "regex", ":", string_list ;
+
+trigger_keywords = "keywords", ":", keyword_spec ;
+keyword_spec    = string_list | keyword_object ;
+keyword_object  = "{", "strong", ":", string_list,
+                  [ ",", "weak", ":", string_list ], "}" ;
+
+trigger_requires = "requires", ":", require_spec ;
+require_spec    = "{", "domains", ":", string_list,
+                  [ ",", "lazy", ":", string_list ], "}" ;
+
+emit_directives = "@emit", ":", emit_body ;
+emit_body       = "{", { emit_rule }, "}" ;
+emit_rule       = emit_position
+                | emit_repeat
+                | emit_priority
+                | emit_mode ;
+
+emit_position   = "position", ":", position_list ;
+position_list   = "[", { position }, "]" ;
+position        = "start" | "end" | number ;
+
+emit_repeat     = "repeat", ":", number ;
+emit_priority   = "priority", ":", priority_level ;
+priority_level  = "critical" | "high" | "normal" | "low" ;
+emit_mode       = "mode", ":", mode_type ;
+mode_type       = "critical" | "normal" | "verbose" ;
+
+dependencies    = ">dependencies", ":", dependency_spec ;
+dependency_spec = "{", "adrs", ":", adr_spec,
+                  [ ",", "domains", ":", string_list ], "}" ;
+adr_spec        = "{", "always", ":", string_list,
+                  [ ",", "conditional", ":", conditional_list ], "}" ;
+conditional_list = "[", { conditional_spec }, "]" ;
+conditional_spec = "{", "when", ":", string, ",", "load", ":", string_list, "}" ;
+
+unload_spec     = "@unload", ":", unload_body ;
+unload_body     = "{", 
+                  "strategy", ":", unload_strategy,
+                  [ ",", "protected", ":", string_list ],
+                  [ ",", "conditions", ":", condition_list ],
+                  [ ",", "retain", ":", retain_spec ],
+                  "}" ;
+unload_strategy = "LRU" | "LFU" | "FIFO" | "priority" ;
+condition_list  = "[", { condition }, "]" ;
+condition       = idle_condition | pressure_condition | switch_condition ;
+idle_condition  = "{", "idle_turns", ":", number, "}" ;
+pressure_condition = "{", "token_pressure", ":", number, "}" ;
+switch_condition = "{", "context_switch", ":", boolean, "}" ;
+retain_spec     = "{", "constraints", ":", boolean,
+                  [ ",", "procedures", ":", boolean ], "}" ;
+
+(* Terminals *)
+identifier      = letter, { letter | digit | "_" | "-" } ;
+identifier_list = identifier, { ",", identifier } ;
+string          = '"', { character }, '"' ;
+string_list     = "[", string, { ",", string }, "]" ;
+number          = digit, { digit }, [ ".", digit, { digit } ] ;
+boolean         = "true" | "false" ;
+value           = string | number | boolean | string_list ;
+
+letter          = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" 
+                | "k" | "l" | "m" | "n" | "o" | "p" | "q" | "r" | "s" | "t" 
+                | "u" | "v" | "w" | "x" | "y" | "z"
+                | "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I" | "J"
+                | "K" | "L" | "M" | "N" | "O" | "P" | "Q" | "R" | "S" | "T"
+                | "U" | "V" | "W" | "X" | "Y" | "Z" ;
+digit           = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
+character       = ? any Unicode character except '"' ? ;

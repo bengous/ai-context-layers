@@ -1,0 +1,123 @@
+# Trigger Pattern Matching Rules
+
+# Event -> Condition -> Action
+
+# Path-based Triggers
+PATH_ACCESS(file_path) ->
+  MATCH(file_path, "*/auth/**") -> LOAD(auth:domain)
+  MATCH(file_path, "*/media/**") -> LOAD(media:domain)
+  MATCH(file_path, "*/admin/**") -> LOAD(admin:domain)
+  MATCH(file_path, "*/api/trpc/**") -> LOAD(api:domain)
+  MATCH(file_path, "*/db/**") -> LOAD(database:domain)
+  MATCH(file_path, "**/test/**") -> LOAD(testing:domain)
+  MATCH(file_path, "*.test.*") -> LOAD(testing:domain)
+  MATCH(file_path, "**/e2e/**") -> LOAD(playwright:domain)
+
+# Import Detection Triggers
+IMPORT_DETECTED(package_name) ->
+  MATCH(package_name, "drizzle-orm") -> LOAD(database:domain)
+  MATCH(package_name, "@auth/*") -> LOAD(auth:domain)
+  MATCH(package_name, "jsonwebtoken") -> LOAD(auth:domain) + LOAD(ADR-0005-jwt)
+  MATCH(package_name, "bcrypt*") -> LOAD(auth:domain) + LOAD(security:domain)
+  MATCH(package_name, "sharp") -> LOAD(media:domain)
+  MATCH(package_name, "multer") -> LOAD(media:domain)
+  MATCH(package_name, "@aws-sdk/s3") -> LOAD(media:domain) + LOAD(storage:domain)
+  MATCH(package_name, "playwright") -> LOAD(testing:domain) + LOAD(playwright:domain)
+  MATCH(package_name, "next-intl") -> LOAD(i18n:domain) + LOAD(ADR-0011-i18n)
+  MATCH(package_name, "@trpc/*") -> LOAD(api:domain)
+
+# Function Call Triggers
+FUNCTION_CALL(name) ->
+  MATCH(name, "uploadFile") -> LOAD(media:domain)
+  MATCH(name, "verifyToken") -> LOAD(auth:domain)
+  MATCH(name, "db.select") -> LOAD(database:domain)
+  MATCH(name, "db.insert") -> LOAD(database:domain)
+  MATCH(name, "db.update") -> LOAD(database:domain)
+  MATCH(name, "db.delete") -> LOAD(database:domain)
+  MATCH(name, "test") -> LOAD(testing:domain)
+  MATCH(name, "expect") -> LOAD(testing:domain)
+
+# Pattern Detection Triggers
+CODE_PATTERN(regex) ->
+  MATCH(regex, /class\s+\w+Repository/) -> LOAD(vertical-hex:domain)
+  MATCH(regex, /interface\s+\w+Port/) -> LOAD(vertical-hex:domain)
+  MATCH(regex, /async\s+function\s+handle/) -> LOAD(api:domain)
+  MATCH(regex, /\.env/) -> LOAD(security:domain)
+  MATCH(regex, /process\.env/) -> LOAD(security:domain)
+  MATCH(regex, /SECRET|TOKEN|KEY/) -> LOAD(security:domain)
+
+# Keyword Triggers (weak, requires multiple occurrences)
+KEYWORD_COUNT(word, count) ->
+  MATCH(word, "authentication", count >= 3) -> LOAD(auth:domain)
+  MATCH(word, "upload", count >= 3) -> LOAD(media:domain)
+  MATCH(word, "test", count >= 5) -> LOAD(testing:domain)
+  MATCH(word, "migration", count >= 2) -> LOAD(database:domain)
+
+# Error/Issue Triggers
+ERROR_TYPE(error) ->
+  MATCH(error, "TypeScript") -> LOAD(typescript:domain)
+  MATCH(error, "ESLint") -> LOAD(linting:domain)
+  MATCH(error, "Test failed") -> LOAD(testing:domain)
+  MATCH(error, "Migration") -> LOAD(database:domain)
+  MATCH(error, "Authentication") -> LOAD(auth:domain)
+
+# Task-based Triggers
+TASK_INTENT(parsed_intent) ->
+  MATCH(intent, "add_endpoint") -> LOAD(api:domain)
+  MATCH(intent, "create_test") -> LOAD(testing:domain)
+  MATCH(intent, "add_auth") -> LOAD(auth:domain)
+  MATCH(intent, "database_migration") -> LOAD(database:domain)
+  MATCH(intent, "refactor") -> LOAD(vertical-hex:domain)
+
+# Unload Triggers
+IDLE_TURNS(context, turns) ->
+  turns > 10 AND context != root -> UNLOAD(context)
+
+TOKEN_PRESSURE(usage_ratio) ->
+  usage_ratio > 0.8 -> UNLOAD_LRU(EXCEPT[root, current_working])
+  usage_ratio > 0.9 -> UNLOAD_ALL(EXCEPT[root])
+
+CONTEXT_SWITCH(from, to) ->
+  from != to -> UNLOAD(from) + LOAD(to)
+
+PATH_EXIT(context, current_path) ->
+  NOT MATCH(current_path, context.triggers.paths) -> UNLOAD(context)
+
+# Cascade Loading
+CASCADE_LOAD(context) ->
+  LOAD(auth:domain) -> LOAD(security:domain)
+  LOAD(media:domain) -> LOAD(storage:domain)
+  LOAD(payments:domain) -> LOAD(auth:domain) + LOAD(database:domain)
+  LOAD(admin:domain) -> LOAD(auth:domain)
+  LOAD(testing:domain) -> LOAD(mocks:domain)
+
+# Priority Rules
+LOAD_PRIORITY ->
+  root: ALWAYS
+  security: 100
+  current_working_domain: 90
+  triggered_domain: 80
+  dependent_domain: 70
+  adr: 60
+  feature: 50
+
+UNLOAD_PRIORITY ->
+  feature: 10
+  adr: 20
+  dependent_domain: 30
+  unused_domain: 40
+  security: NEVER
+  root: NEVER
+
+# Token Budget Allocation
+TOKEN_ALLOCATION ->
+  root: 500
+  active_domains: 3000
+  adrs: 1500
+  buffer: 3000
+  
+TOKEN_REDISTRIBUTION ->
+  IF total > 8000 THEN
+    compress(constraints) +
+    unload(lowest_priority) +
+    deduplicate(across_contexts)
